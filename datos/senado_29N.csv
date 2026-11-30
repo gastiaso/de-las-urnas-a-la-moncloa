@@ -1,0 +1,113 @@
+﻿# Senadores elegidos por circunscripción y partido. Capturado de https://resultados.29neleccionesgenerales.es el 30-11-2026 a las 08:39:21.
+# Partido: el id de la web si las siglas están en datos/siglas.csv; si no, las siglas de la web.
+circunscripcion;partido;electos
+Albacete;PP;3
+Albacete;Senado de Progreso;1
+Alicante/Alacant;PP;3
+Alicante/Alacant;Senado de Progreso;1
+Almería;PP;3
+Almería;Senado de Progreso;1
+Araba/Álava;Senado de Progreso;3
+Araba/Álava;ERC-EH Bildu;1
+Asturias;Senado de Progreso;2
+Asturias;PP;2
+Ávila;PP;3
+Ávila;Senado de Progreso;1
+Badajoz;PP;3
+Badajoz;Senado de Progreso;1
+Mallorca;PP;2
+Mallorca;Acord de Progrés per Mallorca;1
+Menorca;PP;1
+Ibiza;PP;1
+Formentera;Formentera al Senat;1
+Barcelona;PSOE;3
+Barcelona;ERC-EH Bildu;1
+Bizkaia;Senado de Progreso;3
+Bizkaia;ERC-EH Bildu;1
+Burgos;PP;3
+Burgos;Senado de Progreso;1
+Cáceres;PP;3
+Cáceres;Senado de Progreso;1
+Cádiz;PP;3
+Cádiz;Senado de Progreso;1
+Cantabria;PP;3
+Cantabria;Senado de Progreso;1
+Castellón/Castelló;PP;3
+Castellón/Castelló;Senado de Progreso;1
+Ciudad Real;PP;3
+Ciudad Real;Senado de Progreso;1
+Córdoba;PP;3
+Córdoba;Senado de Progreso;1
+Coruña (A);PP;3
+Coruña (A);Senado de Progreso;1
+Cuenca;PP;3
+Cuenca;Senado de Progreso;1
+Gipuzkoa;ERC-EH Bildu;3
+Gipuzkoa;Senado de Progreso;1
+Girona;PSOE;3
+Girona;ERC-EH Bildu;1
+Granada;PP;3
+Granada;Senado de Progreso;1
+Guadalajara;PP;3
+Guadalajara;Senado de Progreso;1
+Huelva;PP;3
+Huelva;Senado de Progreso;1
+Huesca;PP;2
+Huesca;Senado de Progreso;2
+Jaén;PP;3
+Jaén;Senado de Progreso;1
+León;PP;3
+León;Senado de Progreso;1
+Lleida;PSOE;3
+Lleida;ERC-EH Bildu;1
+Lugo;PP;3
+Lugo;Senado de Progreso;1
+Madrid;PP;3
+Madrid;Senado de Progreso;1
+Málaga;PP;3
+Málaga;Senado de Progreso;1
+Murcia;PP;3
+Murcia;Senado de Progreso;1
+Navarra;PP;2
+Navarra;Senado de Progreso;2
+Ourense;PP;3
+Ourense;Senado de Progreso;1
+Palencia;PP;3
+Palencia;Senado de Progreso;1
+Gran Canaria;PP;2
+Gran Canaria;PSOE;1
+Lanzarote;PP;1
+Fuerteventura;PP;1
+Pontevedra;PP;3
+Pontevedra;Senado de Progreso;1
+Rioja (La);PP;3
+Rioja (La);Senado de Progreso;1
+Salamanca;PP;3
+Salamanca;Senado de Progreso;1
+Tenerife;PP;2
+Tenerife;PSOE;1
+La Palma;PP;1
+La Gomera;ASG;1
+El Hierro;AHI;1
+Segovia;PP;3
+Segovia;Senado de Progreso;1
+Sevilla;Senado de Progreso;2
+Sevilla;PP;2
+Soria;PP;3
+Soria;Senado de Progreso;1
+Tarragona;PSOE;3
+Tarragona;ERC-EH Bildu;1
+Teruel;PP;3
+Teruel;Senado de Progreso;1
+Toledo;PP;3
+Toledo;Senado de Progreso;1
+Valencia/València;PP;3
+Valencia/València;Senado de Progreso;1
+Valladolid;PP;3
+Valladolid;Senado de Progreso;1
+Zamora;PP;3
+Zamora;Senado de Progreso;1
+Zaragoza;PP;2
+Zaragoza;Senado de Progreso;2
+Ceuta;PP;2
+Melilla;Senado de Progreso;2

@@ -34,8 +34,14 @@ from interior_a_csv import convertir, tabla_siglas
 RUTA = 'backend-difu/scope/data/getScopeData/{scope}/1/2/1/0'
 RUTA_MAPA = 'backend-difu/scope/data/getScopeData/{scope}/1/2/1/1/30'
 NOMENCLATOR = 'backend-difu/nomenclator/getNomenclator'
+CATALOGO = 'backend-difu/nomenclator/getPartidosColorAgrup'
 AGENTE = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'
 NIVEL_NACIONAL, NIVEL_PROVINCIA = 1, 30
+
+# La web del 29N ya no pone siglas ni nombre en cada partido del escrutinio, solo su código: salen del catálogo de
+# candidaturas (getPartidosColorAgrup), que se baja una vez, la primera vez que hace falta.
+_PARTIDOS = {}        # (elección, convocatoria, código) -> (siglas, nombre, [siglas de su agrupación])
+_CARGAR_CATALOGO = None
 
 for _s in (sys.stdout, sys.stderr):
     try: _s.reconfigure(errors='replace', line_buffering=True)   # que un carácter raro no lo pare y salga todo en orden
@@ -143,6 +149,50 @@ def valor(x, campo):
     return x.get(campo) if isinstance(x, dict) else x
 
 
+def es_catalogo(d):
+    return isinstance(d, dict) and isinstance(d.get('elecciones'), list) and 'scope' not in d
+
+
+def cargar_catalogo(d):
+    """Lee el catálogo de candidaturas: por elección y convocatoria, código -> siglas, nombre y agrupación."""
+    if not es_catalogo(d):
+        para('el catálogo de candidaturas no tiene la forma del 29N (elecciones[].convocatoria{}.partidos{}). Claves: %s'
+             % (', '.join(d) if isinstance(d, dict) else type(d).__name__))
+    for e in d['elecciones']:
+        for conv, v in (e.get('convocatoria') or {}).items():
+            ps = (v or {}).get('partidos') or {}
+            for k, p in ps.items():
+                sig = (p.get('siglas') or '').strip()
+                agr = (ps.get(str(p.get('agrupacion') or '')) or {}).get('siglas') or ''
+                _PARTIDOS[(e.get('eleccion'), conv, str(k))] = (sig, (p.get('nombre') or '').strip(),
+                                                                [agr.strip()] if agr.strip() and agr.strip() != sig else [])
+
+
+def de_relleno(p):
+    """Filas vacías que la web del 29N añade a partidos[] (código «00» u orden 9999, y el «resto» del total nacional del
+    Senado, código «9999»), sin votos ni cargos."""
+    codigo = str(p.get('codigo') or '').strip('0')
+    return (not p.get('siglas') and codigo in ('', '9999') and not valor(p.get('votos'), 'pro')
+            and not valor(p.get('votos'), 'def') and not valor(p.get('cargos'), 'pro') and not valor(p.get('cargos'), 'def'))
+
+
+def siglas_de(p, s, donde):
+    """Siglas, nombre y siglas alternativas (las de su agrupación) de un partido del escrutinio: las que trae o, si
+    solo trae el código, las del catálogo de candidaturas."""
+    global _CARGAR_CATALOGO
+    sig, nom = (p.get('siglas') or '').strip(), (p.get('nombre') or '').strip()
+    alt = [a['siglas'] for a in p.get('agrupaciones') or [] if a.get('siglas')]
+    if sig or p.get('codigo') is None: return sig, nom, alt
+    if not _PARTIDOS and _CARGAR_CATALOGO:
+        cargar = _CARGAR_CATALOGO; _CARGAR_CATALOGO = None; cargar_catalogo(cargar())
+    clave = ((s.get('id') or {}).get('eleccion'), s.get('convocatoria'), str(p['codigo']))
+    if clave not in _PARTIDOS:
+        para('%s: el partido con código %s no trae siglas y no está en el catálogo de candidaturas (elección %s, '
+             'convocatoria %s). Con --carpeta o --revisar, el catálogo se pasa con --catalogo (partidos.json).' % ((donde,) + clave[2:3] + clave[:2]))
+    c = _PARTIDOS[clave]
+    return c[0], nom or c[1], alt + [x for x in c[2] if x not in alt]
+
+
 def escrutinio(d, campo, donde):
     """Lo que hace falta de una respuesta de getScopeData. Sin escrutinio todavía, 'filas' es None."""
     s = d.get('scope', d) if isinstance(d, dict) else None
@@ -156,18 +206,17 @@ def escrutinio(d, campo, donde):
     falta = [k for k in ('partidos', 'votosValidos', 'votosBlancos', 'votosNulos') if e.get(k) is None]
     if falta: para('%s: el escrutinio no trae %s. Claves: %s' % (donde, ', '.join(falta), ', '.join(e)))
     n = lambda k: valor(e.get(k), campo)
-    filas = []
-    for p in e['partidos']:
+    filas, partidos = [], [p for p in e['partidos'] if not de_relleno(p)]
+    for p in partidos:
         v, c = valor(p.get('votos'), campo), valor(p.get('cargos'), campo)
-        if v is None: para('%s: %s sin votos («%s»)' % (donde, p.get('siglas'), campo))
-        filas.append({'siglas': (p.get('siglas') or '').strip(), 'nombre': (p.get('nombre') or '').strip(),
-                      'alternativas': [a['siglas'] for a in p.get('agrupaciones') or [] if a.get('siglas')],
-                      'votos': int(v), 'escanos': None if c is None else int(c)})
+        sig, nom, alt = siglas_de(p, s, donde)
+        if v is None: para('%s: %s sin votos («%s»)' % (donde, sig, campo))
+        filas.append({'siglas': sig, 'nombre': nom, 'alternativas': alt, 'votos': int(v), 'escanos': None if c is None else int(c)})
     distintos = [k for k, x in e.items() if isinstance(x, dict) and {'pro', 'def'} <= set(x) and x['pro'] != x['def']]
-    distintos += ['votos de %s' % p.get('siglas') for p in e['partidos'] if valor(p.get('votos'), 'pro') != valor(p.get('votos'), 'def')]
+    distintos += ['votos de %s' % f['siglas'] for p, f in zip(partidos, filas) if valor(p.get('votos'), 'pro') != valor(p.get('votos'), 'def')]
     r.update(filas=filas, blancos=int(n('votosBlancos')), nulos=int(n('votosNulos')), validos=int(n('votosValidos')),
              votantes=n('votosTotales'), censo=n('censoNocheEscrutado') or s.get('censoNoche'), a_partidos=n('votosPartidos'),
-             porc=n('porcMesasEscrutadas'), fecha=e.get('fecha'), envio=e.get('envio'), distintos=distintos)
+             porc=n('porcMesasEscrutadas'), fecha=n('fecha'), envio=e.get('envio'), distintos=distintos)   # fecha: {pro, def} el 29N
     # Cuadres: las candidaturas suman votosPartidos; válidos = candidaturas + blancos; votantes = válidos + nulos.
     cand = sum(f['votos'] for f in filas)
     if r['a_partidos'] is not None and cand != r['a_partidos']:
@@ -240,7 +289,7 @@ def clasificar(d, donde, campo, eleccion, provs, nac=None):
 
 def leer_carpeta(carpeta, campo, eleccion):
     """Ámbitos de los JSON de una carpeta (guardados con --guardar o a mano): provincias y total nacional."""
-    provs, nac, ignorados = {}, None, 0
+    provs, nac, ignorados, leidos = {}, None, 0, []
     for f in sorted(pathlib.Path(carpeta).rglob('*')):
         if not f.is_file(): continue
         try:
@@ -251,6 +300,9 @@ def leer_carpeta(carpeta, campo, eleccion):
             d = json.loads(texto)
         except (ValueError, UnicodeDecodeError, OSError, EOFError):
             ignorados += 1; continue
+        if es_catalogo(d): cargar_catalogo(d)   # el catálogo de candidaturas (partidos.json), antes que las provincias
+        else: leidos.append((f, d))
+    for f, d in leidos:
         nac, usados = clasificar(d, f.name, campo, eleccion, provs, nac)
         if not usados: ignorados += 1
     print('Leídos de %s: %d provincias%s%s.' % (carpeta, len(provs), ' y el total nacional' if nac else '',
@@ -297,6 +349,16 @@ def cotejo_nacional(nac, prov, tabla):
     else: print('Suma de las 52 provincias: coincide con el total nacional de la web, en votos y escaños.')
 
 
+def preparar_catalogo(o, lector=None):
+    """El catálogo de candidaturas: de un archivo, si se pasa uno, o de la web, solo si algún partido llega sin siglas
+    (la web del 23J las traía y no tenía catálogo)."""
+    global _CARGAR_CATALOGO
+    if pathlib.Path(o.catalogo).is_file():
+        cargar_catalogo(leer_json(pathlib.Path(o.catalogo).read_bytes(), o.catalogo))
+    elif lector:
+        _CARGAR_CATALOGO = lambda: lector.bajar(o.catalogo, 'partidos.json')
+
+
 def main():
     a = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     a.add_argument('--base', help='dirección de la web de resultados (https://...) o carpeta con la misma estructura')
@@ -307,6 +369,7 @@ def main():
     a.add_argument('--mapa', action='store_true', help='una sola petición: el total nacional con el mapa de las provincias')
     a.add_argument('--ruta-mapa', default=RUTA_MAPA, help='ruta del total nacional con el mapa (por defecto, %(default)s)')
     a.add_argument('--nomenclator', default=NOMENCLATOR, help='ruta del nomenclátor en la web, o un archivo ya guardado (por defecto, %(default)s)')
+    a.add_argument('--catalogo', default=CATALOGO, help='ruta del catálogo de candidaturas (siglas de cada código) en la web, o un archivo ya guardado (por defecto, %(default)s)')
     a.add_argument('--eleccion', type=int, default=2, help='elección en el nomenclátor (2 = Congreso, como el 23J)')
     a.add_argument('--guardar', metavar='CARPETA', help='guardar cada JSON bajado en una subcarpeta con la fecha y la hora')
     a.add_argument('--csv', help='CSV de salida para resultados.py')
@@ -320,6 +383,7 @@ def main():
     a.add_argument('--cabecera', action='append', default=[], metavar='"Nombre: valor"', help='cabecera extra; se puede repetir')
     o = a.parse_args()
     if sum(bool(x) for x in (o.base, o.carpeta, o.revisar)) != 1: a.error('hace falta una (y solo una) de --base, --carpeta o --revisar')
+    preparar_catalogo(o)
     if o.revisar:
         resumen(escrutinio(leer_json(pathlib.Path(o.revisar).read_bytes(), o.revisar), o.campo, o.revisar)); return
     if not o.solo and not o.csv: a.error('falta --csv (o --solo para mirar una provincia)')
@@ -335,7 +399,7 @@ def main():
         leidas, nac = leer_carpeta(o.carpeta, o.campo, o.eleccion)
         if solo: leidas = {n: r for n, r in leidas.items() if n in solo}
     elif o.mapa:
-        lector = Lector(o.base, o.pausa, o.agente, o.cabecera, o.guardar)
+        lector = Lector(o.base, o.pausa, o.agente, o.cabecera, o.guardar); preparar_catalogo(o, lector)
         nac_id, _ = del_nomenclator(lector.bajar(o.nomenclator, 'nomenclator.json'), o.eleccion)
         print('Bajando el total nacional con el mapa de provincias de %s...' % o.base, file=sys.stderr)
         leidas = {}
@@ -344,7 +408,7 @@ def main():
         if len(leidas) < 52: aviso('el mapa trae %d provincias. Sin --mapa se piden una a una.' % len(leidas))
         if solo: leidas = {n: r for n, r in leidas.items() if n in solo}
     else:
-        lector = Lector(o.base, o.pausa, o.agente, o.cabecera, o.guardar)
+        lector = Lector(o.base, o.pausa, o.agente, o.cabecera, o.guardar); preparar_catalogo(o, lector)
         nac_id, ids = None, {c: None for c in INE}
         if '{scope}' in o.ruta:
             nac_id, ids = del_nomenclator(lector.bajar(o.nomenclator, 'nomenclator.json'), o.eleccion)

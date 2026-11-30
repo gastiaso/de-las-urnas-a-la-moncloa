@@ -1,0 +1,30 @@
+# Candidaturas del Senado del 29N que no son un partido de la web: salen con su nombre y color neutro (decidido el 30-nov).
+# Cada variante de siglas de una misma coalición lleva el mismo nombre, el de la coalición, como agrupa la web oficial de
+# resultados en su total nacional (catálogo getPartidosColorAgrup, campo «agrupacion»). En 2023 se hizo igual con
+# «Eivissa i Formentera al Senat»; ASG y AHI salen como entonces.
+# Se usa solo al capturar el Senado, junto a datos/siglas.csv:
+#   py herramientas/capturar_senado.py ... --siglas datos/siglas.csv --siglas datos/siglas_senado.csv
+siglas,id,nota
+"SDP (PSOE, IU, MS, MM, COMPROMIS, CHA, BATZARRE)",Senado de Progreso,agrupación 84 (nombre del total nacional)
+SDP (PSOE-IU-MS),Senado de Progreso,
+SDP (PSOE-CHA-IU-MS),Senado de Progreso,en Aragón se llama Senado de Progreso de Aragón
+SDP (PSOE-MS),Senado de Progreso,
+SDP (PSOE-EZAN IU-MS),Senado de Progreso,Senado de Progreso / Aurrera Doan Senatua
+SDP (PSOE-COMPROMIS-EUPV),Senado de Progreso,
+SDP (PSOE-MM-IU-MS),Senado de Progreso,
+SDP (PSOE-IUN NEB-MS-BATZARRE),Senado de Progreso,
+PSOE-MS,Senado de Progreso,Coalición electoral Senado de Progreso SDP
+SENADO DE PROGRESO,Senado de Progreso,
+ERC-EH BILDU,ERC-EH Bildu,agrupación 62; en Cataluña
+EH BILDU-ERC,ERC-EH Bildu,agrupación 62; en el País Vasco y Navarra se presenta como EH Bildu-ERC
+PSIB-PSOE-MÉS PER MALLORCA-SUMAR-EUIB,Acord de Progrés per Mallorca,
+PSOE-MÉS PER MENORCA-EM-EU-PODEMOS,Menorca al Senat,
+PSOE-SUMAR-EUIB-ARA EIVISSA-PODEM,Eivissa al Senat,
+PSOE-GxF-M.SUMAR,Formentera al Senat,
+SA UNIÓ,Sa Unió de Formentera,PP-Compromís per Formentera
+FV,Formentera Viva,
+IxLG,Iniciativa por La Gomera,
+ASG,ASG,Agrupación Socialista Gomera
+A.H.I.,AHI,Agrupación Herreña Independiente
+ASAMBLEA HERREÑA,Asamblea Herreña,
+C-DEM,Comuns-Front Ampli per la Democràcia,

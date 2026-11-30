@@ -24,7 +24,8 @@ acaba con error (el CSV queda escrito, para completarlo a mano). Las siglas se t
 se traduce queda tal cual y la web lo enseña con ese nombre (senado.py lo avisa).
 """
 import argparse, collections, datetime, json, pathlib, re, sys
-from capturar_web import AGENTE, NOMENCLATOR, Lector, aviso, coma, hora, leer_json, para, valor
+from capturar_web import (AGENTE, CATALOGO, NOMENCLATOR, Lector, aviso, cargar_catalogo, coma, de_relleno, es_catalogo, hora,
+                          leer_json, para, preparar_catalogo, siglas_de, valor)
 from escrutinio import INE, sin_acentos
 from interior_a_csv import tabla_siglas
 import senado
@@ -75,14 +76,14 @@ def escrutinio(d, campo, donde):
     e = s.get('escrutinio')
     if not e: return r
     if e.get('partidos') is None: para('%s: el escrutinio no trae «partidos». Claves: %s' % (donde, ', '.join(e)))
-    filas = []
-    for p in e['partidos']:
+    filas, partidos = [], [p for p in e['partidos'] if not de_relleno(p)]
+    for p in partidos:
         c = valor(p.get('cargos'), campo)
-        if c is None: para('%s: %s sin «cargos» (los senadores elegidos). ¿Es una respuesta del Senado?' % (donde, p.get('siglas')))
-        filas.append({'siglas': (p.get('siglas') or '').strip(), 'nombre': (p.get('nombre') or '').strip(), 'electos': int(c),
-                      'alternativas': [a['siglas'] for a in p.get('agrupaciones') or [] if a.get('siglas')]})
-    distintos = ['%s' % p.get('siglas') for p in e['partidos'] if isinstance(p.get('cargos'), dict) and p['cargos'].get('pro') != p['cargos'].get('def')]
-    r.update(filas=filas, porc=valor(e.get('porcMesasEscrutadas'), campo), fecha=e.get('fecha'), envio=e.get('envio'), distintos=distintos)
+        sig, nom, alt = siglas_de(p, s, donde)   # el 29N, solo el código: siglas del catálogo de candidaturas
+        if c is None: para('%s: %s sin «cargos» (los senadores elegidos). ¿Es una respuesta del Senado?' % (donde, sig))
+        filas.append({'siglas': sig, 'nombre': nom, 'electos': int(c), 'alternativas': alt})
+    distintos = [f['siglas'] for p, f in zip(partidos, filas) if isinstance(p.get('cargos'), dict) and p['cargos'].get('pro') != p['cargos'].get('def')]
+    r.update(filas=filas, porc=valor(e.get('porcMesasEscrutadas'), campo), fecha=valor(e.get('fecha'), campo), envio=e.get('envio'), distintos=distintos)
     return r
 
 
@@ -104,11 +105,14 @@ def traduce(f, tabla):
 
 
 def leer_carpeta(carpeta, campo):
-    circs, nac = {}, None
+    circs, nac, leidos = {}, None, []
     for f in sorted(pathlib.Path(carpeta).rglob('*')):
         if not f.is_file() or f.suffix.lower() in ('.txt', '.csv'): continue
         try: d = leer_json(f.read_bytes(), f.name)
         except SystemExit: continue
+        if es_catalogo(d): cargar_catalogo(d)   # el catálogo de candidaturas (partidos.json), antes que las circunscripciones
+        else: leidos.append((f, d))
+    for f, d in leidos:
         s = d.get('scope') if isinstance(d, dict) else None
         if not isinstance(s, dict) or (s.get('id') or {}).get('eleccion') not in (None, ELECCION) or 'nivel' not in s: continue   # el Congreso es la 2
         r = escrutinio(d, campo, f.name)
@@ -127,6 +131,7 @@ def main():
     a.add_argument('--solo', action='append', metavar='CIRCUNSCRIPCIÓN', help='bajar solo esta (provincia o isla) y enseñarla, sin escribir nada')
     a.add_argument('--ruta', default=RUTA, help='ruta del escrutinio de cada ámbito (por defecto, la deducida del 23J: %(default)s)')
     a.add_argument('--nomenclator', default=NOMENCLATOR, help='ruta del nomenclátor en la web, o un archivo ya guardado (por defecto, %(default)s)')
+    a.add_argument('--catalogo', default=CATALOGO, help='ruta del catálogo de candidaturas (siglas de cada código) en la web, o un archivo ya guardado (por defecto, %(default)s)')
     a.add_argument('--eleccion', type=int, default=ELECCION, help='elección del Senado en el nomenclátor (3, como el 23J)')
     a.add_argument('--guardar', metavar='CARPETA', help='guardar cada JSON bajado en una subcarpeta con la fecha y la hora')
     a.add_argument('--csv', help='CSV del Senado de salida (circunscripcion;partido;electos)')
@@ -139,6 +144,7 @@ def main():
     a.add_argument('--prueba', action='store_true', help='datos de 2023 (Ibiza y Formentera juntas), para ensayar')
     o = a.parse_args()
     if sum(bool(x) for x in (o.base, o.carpeta, o.revisar)) != 1: a.error('hace falta una (y solo una) de --base, --carpeta o --revisar')
+    preparar_catalogo(o)
     if o.revisar:
         r = escrutinio(leer_json(pathlib.Path(o.revisar).read_bytes(), o.revisar), o.campo, o.revisar)
         resumen(r, circ_de_ambito(r['nivel'], r['codigo'], r['nombre'])); return
@@ -154,7 +160,7 @@ def main():
         leidas, nac = leer_carpeta(o.carpeta, o.campo)
         if solo: leidas = {c: r for c, r in leidas.items() if c in solo}
     else:
-        lector = Lector(o.base, o.pausa, o.agente, o.cabecera, o.guardar)
+        lector = Lector(o.base, o.pausa, o.agente, o.cabecera, o.guardar); preparar_catalogo(o, lector)
         nac_id, ids = del_nomenclator(lector.bajar(o.nomenclator, 'nomenclator.json'), o.eleccion)
         pedir = [c for c in ids if not solo or c in solo]
         print('Bajando %d circunscripciones del Senado de %s...' % (len(pedir), o.base), file=sys.stderr)

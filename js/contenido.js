@@ -372,7 +372,7 @@ if (FASE2) {
     $('#sen9').hidden = false;
     $('#r9s').textContent = T.senMas(ps.filter(q => q.n === ps[0].n).map(q => q.nombre), ps[0].n) + (PROVISIONAL ? T.provisionalRes : '');
     $('#t9s').innerHTML = '<table><tr><th>' + T.partido + '</th><th>' + T.thSenadores + '</th></tr>' + ps.map(q => '<tr><td>' + pt(q) + q.nombre + '</td><td>' + q.n + '</td></tr>').join('') + '</table>';
-    $('#f9s').textContent = T.fuenteSen(RES.prueba, etiqueta, T.dato(RES.senado.fuente));
+    $('#f9s').textContent = T.fuenteSen(RES.prueba, RES.senado.etiqueta ? T.dato(RES.senado.etiqueta) : etiqueta, T.dato(RES.senado.fuente));
   }
   // La frase de «Tu voto» del paso 9 (T.frase2023): qué cambia en la provincia i frente a 2023.
   R.frente2023 = i => { const p = R.prov[i], r = escanos2023(PROV[i][0]); return resumen(compara(R.partidos, par, p.rep.seats, r.esc), p.e, r.e); };
