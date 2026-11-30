@@ -17,7 +17,8 @@ Uso:
       --etiqueta "Escrutinio provisional del 29 de noviembre de 2026" --fuente "Ministerio del Interior" > js/resultados.js
   Con el escrutinio general (4-dic), además --general: la web deja de decir que los resultados son provisionales.
   Con --senado datos/senado_29N.csv, también los senadores elegidos en las urnas (pasos 9 y 10). Formato y comprobaciones
-  en herramientas/senado.py: se para si no cuadran con el Real Decreto 806/2026. Su fuente, la de --fuente o --fuente-senado.
+  en herramientas/senado.py: se para si no cuadran con el Real Decreto 806/2026. Su fuente, la de --fuente o --fuente-senado;
+  su etiqueta, la de --etiqueta o --etiqueta-senado (la noche electoral, el Senado va más lento y su porcentaje escrutado es otro).
   Las etiquetas y fuentes que la web traduce están en la lista «dato» de cada js/idiomas/xx.js; otra cualquiera sale en castellano.
 """
 import argparse, csv, json, re, sys, pathlib
@@ -43,6 +44,7 @@ a.add_argument('--prueba', action='store_true'); a.add_argument('--abierta', act
 a.add_argument('--general', action='store_true', help='escrutinio general (4-dic): los resultados dejan de ser provisionales')
 a.add_argument('--senado', help='CSV de senadores elegidos por circunscripción y partido (ver herramientas/senado.py)')
 a.add_argument('--fuente-senado', default='', help='fuente de los datos del Senado, si no es la misma que --fuente')
+a.add_argument('--etiqueta-senado', default='', help='etiqueta de los datos del Senado, si no es la misma que --etiqueta')
 o = a.parse_args()
 filas = list(csv.DictReader(open(o.csv, encoding='utf-8')))
 assert len(filas) == 52, 'Tiene que haber 52 circunscripciones'
@@ -88,7 +90,7 @@ if o.senado:
     t = senado.total(S)
     ids = [m[0] for m in META if m[0] in t] + [i for i, _ in t.most_common() if i not in [m[0] for m in META]]
     sp = [dict(zip(('id', 'nombre', 'color', 'tinta'), next((m for m in META if m[0] == i), (i, i, NEUTRO, TINTA))), n=t[i]) for i in ids]
-    res['senado'] = {'fuente': o.fuente_senado or o.fuente, 'partidos': sp,
+    res['senado'] = {'etiqueta': o.etiqueta_senado or o.etiqueta, 'fuente': o.fuente_senado or o.fuente, 'partidos': sp,
                      'circ': [{'c': c['c'], 'p': c['p'], 'n': c['n'], 'r': [[ids.index(i), n] for i, n in sorted(c['r'].items(), key=lambda x: (-x[1], ids.index(x[0])))]}
                               for c in S['circ']]}
     print('Senado: %d senadores en %d circunscripciones (%s).' % (sum(t.values()), len(S['circ']), ', '.join('%s %d' % (p['id'], p['n']) for p in sp)), file=sys.stderr)

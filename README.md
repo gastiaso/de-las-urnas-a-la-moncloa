@@ -112,7 +112,8 @@ Con un nombre de archivo `.png` como argumento, dibuja además una vista previa.
 python3 herramientas/resultados.py datos/resultados_29N.csv --abierta \
     --etiqueta "escrutinio provisional del 29 de noviembre de 2026" --fuente "Ministerio del Interior" > js/resultados.js
 # 3. Con el escrutinio general (4 de diciembre), lo mismo y además --general: la web deja de decir que es provisional
-# 4. El Senado, si se tiene: --senado datos/senado_29N.csv (senadores por circunscripción y partido; ver datos/plantilla_senado.csv)
+# 4. El Senado, si se tiene: --senado datos/senado_29N.csv (senadores por circunscripción y partido; ver datos/plantilla_senado.csv),
+#    y --etiqueta-senado si su porcentaje escrutado no es el del Congreso
 ```
 
 Antes de escribir nada, `resultados.py` comprueba que estén las 52 circunscripciones con los nombres de `js/datos.js`, que sus escaños coincidan con el decreto y que cuadren los votos. Si el CSV trae `censo`, `votantes` y `nulos`, el paso 9 da la participación.
@@ -150,6 +151,7 @@ Las calculadoras de pactos se pueden compartir: la combinación va en la direcci
 | `datos/prueba_23J.csv` | Votos del 23J por circunscripción, para probar la fase 2 |
 | `datos/escanos_oficiales_23J.csv` | Escaños oficiales del 23J por circunscripción, para probar el cotejo |
 | `datos/siglas.csv` y `datos/siglas_23J.csv` | De las siglas del Ministerio a los partidos de la web (la segunda, solo para el 23J) |
+| `datos/siglas_senado.csv` | Las coaliciones del Senado del 29N, cada una con su nombre (solo al capturar el Senado) |
 | `datos/plantilla_largo.csv` y `datos/plantilla_oficiales.csv` | Plantillas para copiar resultados y escaños a mano |
 | `datos/senado_23J.csv` y `datos/plantilla_senado.csv` | Senadores del 23J por circunscripción y partido, para probar la fase 2, y plantilla para copiarlos a mano el 29N |
 | `docs/guion.md` | Todo el texto del sitio con la fuente de cada cajón (generado) |
